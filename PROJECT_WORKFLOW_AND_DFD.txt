@@ -1,0 +1,280 @@
+SMART E-COMMERCE (MERN) - WORKFLOW + DFD DOCUMENT
+=================================================
+
+Document Purpose:
+This file is a clean, presentation-ready reference focused on workflows and data flow diagrams (DFD style) for interviews, reports, and viva discussion.
+
+
+A) SYSTEM CONTEXT (CONTEXT-LEVEL DFD)
+--------------------------------------
+External Entities:
+1. Customer/User
+2. Admin
+
+Core System:
+- Smart E-Commerce Platform (Frontend + Backend API)
+
+Data Stores:
+1. MongoDB
+2. Local Upload Storage (/uploads)
+
+Context Diagram (Text Form):
+
+[Customer/User] ----(browse/login/cart/order/try-on requests)---->
+                           [SMART E-COMMERCE SYSTEM]
+[Customer/User] <---(products/cart/order/try-on responses)--------
+
+[Admin] -----------(manage users/products/orders/alerts)--------->
+                           [SMART E-COMMERCE SYSTEM]
+[Admin] <----------(dashboard data/management responses)----------
+
+[SMART E-COMMERCE SYSTEM] <----> [MongoDB]
+[SMART E-COMMERCE SYSTEM] <----> [/uploads local storage]
+
+
+B) LEVEL-1 DFD (MAJOR SUBSYSTEMS)
+----------------------------------
+Processes:
+P1 = Authentication & Authorization
+P2 = Product Management
+P3 = Cart Management
+P4 = Order Management
+P5 = Admin Management
+P6 = Grocery Intelligence Engine
+P7 = Virtual Try-On
+
+Data Stores:
+D1 = Users
+D2 = Products
+D3 = Carts
+D4 = Orders
+D5 = TryOnResults
+D6 = UploadedImages
+
+Level-1 Data Flow:
+
+[User] -> P1 -> D1
+[User] -> P2 -> D2
+[User] -> P3 <-> D3
+[User] -> P4 <-> D4
+[User] -> P7 <-> D5
+[P7] <-> D6
+
+[Admin] -> P5 -> D1/D2/D4
+[P2, P3, P4, P5] -> P6 (grocery pricing and expiry logic)
+
+
+C) AUTH WORKFLOW
+----------------
+Goal:
+Allow secure login/register and enforce role-based access.
+
+Steps:
+1. User submits register/login form.
+2. Auth API validates input and credentials.
+3. Password hashed/verified using bcrypt.
+4. JWT token is generated and returned.
+5. Frontend stores auth state + token.
+6. Token sent in Authorization header for protected calls.
+7. Backend protect middleware validates JWT.
+8. authorize middleware enforces role (admin/user).
+
+Mini Flow:
+User -> Frontend -> /api/auth/register|login -> User Store -> JWT -> Frontend -> Protected APIs
+
+
+D) PRODUCT DISCOVERY WORKFLOW
+-----------------------------
+Goal:
+Let users browse products with search/filter/sort/pagination.
+
+Steps:
+1. Frontend sends query params (category, price range, search, sort, page).
+2. Backend Product Controller queries Product store.
+3. Grocery items are enriched by Grocery Intelligence logic.
+4. API returns final list with pricing metadata.
+5. Frontend renders cards and pagination controls.
+
+Mini Flow:
+User -> ProductsPage -> /api/products?filters -> Product Controller -> D2 -> Response -> UI
+
+
+E) CART WORKFLOW
+----------------
+Goal:
+Maintain persistent user cart with stock and pricing checks.
+
+Steps:
+1. User adds item to cart with quantity.
+2. Backend validates product and stock availability.
+3. Discount-aware price snapshot is stored in cart item.
+4. User can update quantity/remove/clear cart.
+5. Cart totals are recalculated each operation.
+
+Mini Flow:
+User -> CartPage -> /api/cart/* -> Cart Controller -> D3 + D2 (stock) -> Updated cart response
+
+
+F) ORDER WORKFLOW
+-----------------
+Goal:
+Create order from cart and ensure inventory consistency.
+
+Steps:
+1. User clicks place order.
+2. Backend fetches user cart and validates items/stock.
+3. Final amount and item snapshots are prepared.
+4. Order document is created in D4.
+5. Product stock is decremented in D2.
+6. Cart is cleared in D3.
+7. Order confirmation returned to frontend.
+
+Mini Flow:
+User -> /api/orders (POST) -> Order Controller -> D3 + D2 + D4 -> Confirmation
+
+
+G) ADMIN WORKFLOW
+-----------------
+Goal:
+Enable admin to manage platform entities.
+
+Features:
+1. Users: list, view, update, delete
+2. Products: list, delete (admin panel)
+3. Orders: list, detail, status update
+4. Grocery Alerts: expiry dashboard data
+
+Mini Flow:
+Admin Dashboard -> /api/admin/* -> Admin Controller -> D1/D2/D4 -> Dashboard responses
+
+
+H) GROCERY SMART LOGIC WORKFLOW
+--------------------------------
+Goal:
+Auto-discount near-expiry grocery items and produce expiry signals.
+
+Logic:
+- Days to expiry is calculated
+- Discount tiers are applied
+  - <=7 days => 10%
+  - <=3 days => 25%
+  - <=1 day => 50%
+- Badge + discounted price are returned
+
+Used In:
+1. Product listing
+2. Cart snapshots
+3. Order snapshots
+4. Admin expiry alert dashboard
+
+Mini Flow:
+Product data -> Grocery utility -> pricing metadata -> API response/UI
+
+
+I) VIRTUAL TRY-ON WORKFLOW (CURRENT MVP)
+-----------------------------------------
+Status:
+Integrated and working as an MVP, but preview generation is mock.
+
+Steps:
+1. User selects photo (local preview appears instantly).
+2. User uploads photo via /api/tryon/upload-image.
+3. Multer stores file in /uploads/tryon/users.
+4. User selects fashion product.
+5. User requests preview via /api/tryon/preview.
+6. Backend validates fashion item and returns mock preview payload.
+7. User saves result via /api/tryon/save.
+8. User history loads via /api/tryon/my.
+
+Mini Flow:
+TryOnPage -> Upload API -> D6
+TryOnPage -> Preview API -> mock engine response
+TryOnPage -> Save API -> D5
+TryOnPage -> History API -> D5 + product populate
+
+
+J) TRY-ON FUTURE REAL ENGINE FLOW (PROPOSED)
+---------------------------------------------
+Target:
+Replace mock preview generation with real AI/vision inference.
+
+Proposed steps:
+1. Receive user image + garment image.
+2. Preprocess (resize, normalize, segmentation/pose/mask if needed).
+3. Run VTON model inference (local GPU or hosted endpoint).
+4. Store generated result URL.
+5. Return real synthesized try-on output.
+
+Potential engines:
+- Open-source VTON model (self-hosted)
+- Hosted GPU endpoint (paid/free-tier depending on provider)
+
+
+K) API WORKFLOW MAP (SHORT)
+---------------------------
+Auth:
+/register -> /login -> /me
+
+Shopping:
+/products -> /cart/items -> /cart -> /orders
+
+Admin:
+/admin/users, /admin/products, /admin/orders, /admin/dashboard/expiry-alerts
+
+Try-On:
+/upload-image -> /preview -> /save -> /my
+
+
+L) SEQUENCE VIEW (TEXT)
+-----------------------
+1) Login Sequence:
+User -> Frontend -> Auth API -> User DB -> JWT -> Frontend
+
+2) Add to Cart Sequence:
+User -> Products UI -> Cart API -> Cart DB + Product DB -> Updated cart -> UI
+
+3) Place Order Sequence:
+User -> Order API -> Validate Cart/Stock -> Create Order -> Decrement Stock -> Clear Cart -> Response
+
+4) Try-On Sequence:
+User -> Upload API -> File Storage -> Preview API -> Mock Engine -> Save API -> TryOnResults DB -> History UI
+
+
+M) RESPONSIBILITY MATRIX (WHO DOES WHAT)
+----------------------------------------
+Frontend:
+- Input collection
+- Validation hints and UX state
+- Route protection at UI level
+- API calling and rendering
+
+Backend:
+- Security and auth enforcement
+- Business rules and validation
+- Data persistence and transformations
+- Pricing intelligence and try-on API lifecycle
+
+Database:
+- Durable storage for users/products/carts/orders/try-on history
+
+File Storage:
+- Uploaded images for try-on pipeline
+
+
+N) CURRENT LIMITATIONS (REPORT READY)
+-------------------------------------
+1. Try-On output is mock, not true garment transfer.
+2. Payment gateway not integrated yet.
+3. Enterprise observability and full test automation can be expanded.
+
+
+O) RECOMMENDED NEXT IMPLEMENTATION ORDER
+-----------------------------------------
+1. Payment integration and checkout hardening.
+2. Real virtual try-on model integration.
+3. Automated tests + security hardening + deployment pipeline.
+
+
+END OF DOCUMENT
+---------------
+This workflow/DFD file is intentionally concise, presentation-friendly, and aligned with the current implemented codebase state.

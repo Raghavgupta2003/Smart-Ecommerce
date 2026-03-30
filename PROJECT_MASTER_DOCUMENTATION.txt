@@ -1,0 +1,361 @@
+SMART E-COMMERCE (MERN) - MASTER PROJECT DOCUMENTATION
+=========================================================
+
+1) PROJECT OVERVIEW
+-------------------
+Project Name:
+Smart E-Commerce Platform (MERN)
+
+Goal:
+Build a complete e-commerce system with:
+- User authentication and role-based access
+- Product catalog with filtering/sorting/pagination
+- Persistent cart and order lifecycle
+- Admin operations for users/products/orders
+- Grocery intelligence (expiry alerts + dynamic discounts)
+- Fashion Virtual Try-On module (currently MVP with mock preview)
+
+Current Status:
+- Core commerce modules are complete and working
+- Try-On module is integrated end-to-end (upload/preview/save/history)
+- Try-On preview engine is currently mock and ready for future real AI replacement
+
+
+2) TECHNOLOGY STACK
+-------------------
+Backend:
+- Node.js
+- Express.js
+- MongoDB + Mongoose
+- JWT authentication
+- bcryptjs password hashing
+- multer for image upload
+- morgan + cors + dotenv
+
+Frontend:
+- React (Vite)
+- React Router
+- Axios service layer
+- Tailwind CSS
+
+
+3) HIGH LEVEL ARCHITECTURE
+--------------------------
+Client (React) <-> API (Express) <-> MongoDB
+                    |
+                    +-> File Storage (local uploads folder for try-on images)
+
+Major backend modules:
+- Auth
+- Products
+- Cart
+- Orders
+- Admin
+- Try-On
+- Shared utility for grocery pricing logic
+
+
+4) BACKEND FOLDER LOGIC
+-----------------------
+backend/
+- app.js: express app setup, middleware, route mounting, error handling
+- server.js: app startup + DB connection bootstrap
+- config/db.js: Mongo connection setup
+- models/: Mongo schemas (User, Product, Cart, Order, TryOnResult)
+- controllers/: business logic per module
+- routes/: API route definitions
+- middleware/authMiddleware.js: protect + authorize role checks
+- middleware/uploadMiddleware.js: image upload validation/storage for try-on
+- utils/groceryPricing.js: expiry discount and badge calculations
+- scripts/seed.js: sample/initial data + admin seeding
+
+
+5) FRONTEND FOLDER LOGIC
+------------------------
+frontend/src/
+- main.jsx: app mount
+- App.jsx: app shell
+- routes/AppRoutes.jsx: route definitions + protected routing
+- context/AuthContext.jsx: auth state + login/logout/session restore
+- hooks/useAuth.js: auth context helper
+- services/: API calls grouped by domain
+- pages/: page-level UI (home, products, cart, orders, admin, try-on, auth)
+- components/layout/MainLayout.jsx: navbar + layout
+- components/common/ProtectedRoute.jsx: route guarding (adminOnly/userOnly)
+- components/common/ImageLightbox.jsx: full image popup viewer
+
+
+6) AUTHORIZATION MODEL
+----------------------
+Roles:
+- user
+- admin
+
+Access pattern:
+- Public routes: health, auth register/login, product listing/details
+- Auth-only routes: cart, user orders, try-on
+- Admin-only routes: user management, admin product/order views, expiry dashboard
+
+JWT Flow:
+1. User logs in/registers
+2. Backend returns token
+3. Frontend stores token in local storage
+4. Axios interceptor adds Authorization header
+5. protect middleware validates token
+6. authorize middleware checks role when required
+
+
+7) API ENDPOINT MAP (CURRENT)
+-----------------------------
+Base URL:
+/api
+
+Health:
+- GET /health
+
+Auth:
+- POST /auth/register
+- POST /auth/login
+- GET /auth/me
+
+Products:
+- GET /products
+- POST /products (admin)
+- GET /products/:id
+- PUT /products/:id (admin)
+- DELETE /products/:id (admin)
+
+Cart:
+- GET /cart
+- DELETE /cart
+- POST /cart/items
+- PUT /cart/items/:productId
+- DELETE /cart/items/:productId
+
+Orders:
+- POST /orders
+- GET /orders/my
+- GET /orders/:id
+- PATCH /orders/:id/status (admin)
+
+Admin:
+- GET /admin/users
+- GET /admin/users/:id
+- PATCH /admin/users/:id
+- DELETE /admin/users/:id
+- GET /admin/products
+- DELETE /admin/products/:id
+- GET /admin/orders
+- GET /admin/orders/:id
+- PATCH /admin/orders/:id/status
+- GET /admin/dashboard/expiry-alerts
+
+Try-On:
+- POST /tryon/upload-image (user)
+- POST /tryon/preview (user)
+- POST /tryon/save (user)
+- GET /tryon/my (user)
+
+Uploads:
+- Static file serving from /uploads path
+
+
+8) DATABASE ENTITY SUMMARY
+--------------------------
+User:
+- name, email, passwordHash, role
+
+Product:
+- name, description, category (grocery/fashion), price, stock, imageUrl, expiryDate (for grocery)
+
+Cart:
+- user, items[{product, quantity, priceSnapshot, discountSnapshot}], totals
+
+Order:
+- user, items, pricing summary, status, timestamps
+
+TryOnResult:
+- user
+- product
+- userImageUrl
+- productImageUrl
+- previewImageUrl
+- engine (currently mock-v1)
+- confidence
+- metadata (position/scale)
+
+
+9) SMART GROCERY LOGIC
+----------------------
+Core behavior:
+- Calculates days to expiry for grocery products
+- Applies discount tiers:
+  - <= 7 days: 10%
+  - <= 3 days: 25%
+  - <= 1 day: 50%
+- Provides expiry badge and pricing metadata
+- Reused consistently in:
+  - product listing/details
+  - cart price snapshots
+  - order snapshots
+  - admin expiry alerts dashboard
+
+
+10) TRY-ON MODULE (CURRENT MVP)
+--------------------------------
+Current workflow:
+1. User selects photo
+2. User uploads photo
+3. User selects fashion product
+4. User requests preview
+5. Backend returns mock preview payload
+6. User saves result
+7. History is shown in My Try-On History
+
+Important note:
+- Current preview generation is MOCK.
+- previewImageUrl currently mirrors uploaded image flow for MVP testing.
+- This validates UX/API/data flow but not true garment transfer realism.
+
+Popup UX:
+- Preview panel images open in full image popup on click
+- Uses shared ImageLightbox component
+
+
+11) WHAT IS COMPLETE VS PENDING
+--------------------------------
+Complete:
+- Full authentication and role management
+- Product, cart, order, admin operations
+- Grocery discount intelligence
+- Try-On upload/preview/save/history flow
+- Frontend user/admin pages and protected routes
+
+Pending for production-grade try-on:
+- Real AI/vision inference engine integration
+- Better image preprocessing (masking/background/pose)
+- Async job processing for heavy model inference
+- CDN/object storage for scalable image handling
+
+
+12) DFD (DATA FLOW DIAGRAM) - CONTEXT LEVEL
+-------------------------------------------
+[User/Admin]
+    |
+    |  HTTP Requests (Auth, Products, Cart, Orders, Try-On, Admin)
+    v
+[React Frontend]
+    |
+    |  REST API Calls
+    v
+[Express Backend API]
+    |                 \
+    | Mongo CRUD       \ File Read/Write
+    v                  v
+[MongoDB]        [Uploads Folder]
+
+
+13) DFD - LEVEL 1 (MODULE VIEW)
+--------------------------------
+A) AUTH FLOW
+[Frontend Login/Register] -> [Auth Controller] -> [User Model / MongoDB]
+[Frontend Protected Calls] -> [protect middleware] -> [authorize middleware]
+
+B) SHOPPING FLOW
+[Products Page] -> [Product Controller] -> [Product Model]
+[Cart Page] -> [Cart Controller] -> [Cart Model + Product Stock Checks]
+[Checkout] -> [Order Controller] -> [Order Model + Stock Decrement + Cart Clear]
+
+C) ADMIN FLOW
+[Admin Dashboard] -> [Admin Controller] -> [User/Product/Order Models]
+[Admin Alerts] -> [groceryPricing utility] -> [Expiry Dashboard Response]
+
+D) TRY-ON FLOW
+[Try-On Page Upload] -> [uploadMiddleware(multer)] -> [uploads/tryon/users/*]
+[Generate Preview] -> [TryOn Controller mock preview logic] -> [response preview payload]
+[Save Result] -> [TryOnResult Model] -> [MongoDB]
+[Try-On History] -> [TryOnResult query + product populate] -> [Frontend cards]
+
+
+14) REQUEST LIFECYCLE EXAMPLE (PLACE ORDER)
+-------------------------------------------
+1. User clicks Place Order in frontend
+2. Frontend calls POST /api/orders with token
+3. protect middleware authenticates user
+4. Order controller loads user cart
+5. Validates stock and computes totals (using snapshots/discount logic)
+6. Creates order
+7. Decrements product stock
+8. Clears user cart
+9. Returns order response to frontend
+10. Frontend updates UI and shows confirmation
+
+
+15) REQUEST LIFECYCLE EXAMPLE (TRY-ON)
+--------------------------------------
+1. User selects image -> frontend shows local preview instantly
+2. User clicks Upload -> POST /api/tryon/upload-image
+3. multer stores image in uploads folder
+4. Backend responds with relative image path
+5. User clicks Generate Preview -> POST /api/tryon/preview
+6. Backend validates fashion product and returns mock preview payload
+7. User clicks Save -> POST /api/tryon/save
+8. Backend stores TryOnResult in MongoDB
+9. Frontend loads GET /api/tryon/my and displays saved history
+
+
+16) RUN AND TEST INSTRUCTIONS
+-----------------------------
+Backend:
+1. cd backend
+2. npm install
+3. npm run dev
+
+Frontend:
+1. cd frontend
+2. npm install
+3. npm run dev
+
+Build check:
+- frontend: npm run build
+
+Seed admin/test data (if needed):
+- backend scripts include seed options (check backend package.json scripts)
+
+
+17) ENVIRONMENT VARIABLES (TYPICAL)
+-----------------------------------
+Backend (.env):
+- PORT
+- MONGO_URI
+- JWT_SECRET
+- JWT_EXPIRE
+
+Frontend (.env or runtime):
+- VITE_API_BASE_URL (optional, defaults to /api)
+
+
+18) KNOWN LIMITATIONS / NEXT IMPROVEMENTS
+-----------------------------------------
+1. Try-On uses mock logic, not real AI synthesis yet.
+2. Payment gateway integration is not implemented yet.
+3. Observability (metrics/log aggregation/alerts) can be improved.
+4. Add full automated testing (unit + integration + e2e).
+5. Add containerization and cloud deployment pipeline.
+
+
+19) RECOMMENDED NEXT PHASE ORDER
+---------------------------------
+Phase 1:
+- Payment integration and secure checkout finalization
+
+Phase 2:
+- Real try-on inference integration (open-source model or hosted endpoint)
+
+Phase 3:
+- Testing hardening, security hardening, deployment automation
+
+
+20) QUICK SUMMARY
+-----------------
+This project is already a full-stack smart e-commerce application with working user/admin flows and a functional Try-On MVP pipeline. The architecture is cleanly modular. The main remaining leap is replacing mock try-on preview with real AI-based virtual try-on and then finalizing production-grade payment + deployment hardening.
