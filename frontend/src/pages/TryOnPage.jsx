@@ -100,6 +100,7 @@ const TryOnPage = () => {
           setUploadProgress(percent);
         }
       });
+      console.log("UPLOAD RAW DATA:", data);
 
       const resolvedImageUrl = data?.data?.relativePath || data?.data?.imageUrl || '';
       setUploadedImageUrl(resolvedImageUrl);
@@ -113,10 +114,12 @@ const TryOnPage = () => {
   };
 
   const handleGeneratePreview = async () => {
+    console.log("BUTTON CLICKED"); 
     if (!uploadedImageUrl) {
       setError('Upload your image before generating preview.');
       return;
     }
+    console.log("uploadedImageUrl:", uploadedImageUrl);
 
     if (!selectedProductId) {
       setError('Please select a fashion product.');
@@ -131,7 +134,17 @@ const TryOnPage = () => {
         userImageUrl: uploadedImageUrl,
         productId: selectedProductId,
       });
-      setPreview(data?.data?.preview || null);
+      console.log("FULL RESPONSE:", data);
+      console.log("PREVIEW OBJECT:", data?.data?.preview);
+      const generatedPreview = data?.data?.preview || null;
+      setPreview(
+        generatedPreview
+          ? {
+              ...generatedPreview,
+              previewImageUrl: generatedPreview.previewImageUrl || '/img/try-on.jpg',
+            }
+          : null
+      );
       setNotice('Preview generated. Save it if you want to keep this try-on.');
     } catch (requestError) {
       setError(requestError?.response?.data?.message || 'Failed to generate preview.');
@@ -290,16 +303,11 @@ const TryOnPage = () => {
             <p className="mb-2 text-xs font-medium text-emerald-700">Generated try-on output (MVP mock)</p>
             <button
               type="button"
-              onClick={() =>
-                openLightbox(
-                  preview?.previewImageUrl || uploadedImageUrl || localPreviewUrl,
-                  'Try-on output'
-                )
-              }
+              onClick={() => openLightbox(preview?.previewImageUrl, 'Try-on output')}
               className="block w-full"
             >
               <img
-                src={preview?.previewImageUrl || uploadedImageUrl || localPreviewUrl || '/product-placeholder.svg'}
+                src={preview?.previewImageUrl || '/product-placeholder.svg'}
                 alt="Try-on output"
                 className="h-56 w-full rounded-md object-cover"
                 onError={(event) => {

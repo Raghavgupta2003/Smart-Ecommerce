@@ -1,4 +1,4 @@
-SMART E-COMMERCE (MERN) - WORKFLOW + DFD DOCUMENT
+so, SMART E-COMMERCE (MERN) - WORKFLOW + DFD DOCUMENT
 =================================================
 
 Document Purpose:
@@ -171,43 +171,48 @@ Mini Flow:
 Product data -> Grocery utility -> pricing metadata -> API response/UI
 
 
-I) VIRTUAL TRY-ON WORKFLOW (CURRENT MVP)
------------------------------------------
+I) VIRTUAL TRY-ON WORKFLOW (AI-POWERED - GEMINI)
+------------------------------------------------
 Status:
-Integrated and working as an MVP, but preview generation is mock.
+Integrated with real AI-based preview generation using Gemini NanoBanana Flash Image model.
 
 Steps:
 1. User selects photo (local preview appears instantly).
 2. User uploads photo via /api/tryon/upload-image.
 3. Multer stores file in /uploads/tryon/users.
 4. User selects fashion product.
-5. User requests preview via /api/tryon/preview.
-6. Backend validates fashion item and returns mock preview payload.
-7. User saves result via /api/tryon/save.
-8. User history loads via /api/tryon/my.
+5. Frontend sends user image + product image + prompt to /api/tryon/preview.
+6. Backend prepares request and calls Gemini API for image generation.
+7. AI returns realistic try-on image.
+8. Result is stored in /uploads/tryon/results and D5 (TryOnResults).
+9. User saves result via /api/tryon/save.
+10. User history loads via /api/tryon/my.
 
 Mini Flow:
 TryOnPage -> Upload API -> D6
-TryOnPage -> Preview API -> mock engine response
+TryOnPage -> Preview API -> Gemini AI Engine -> Generated Image
 TryOnPage -> Save API -> D5
 TryOnPage -> History API -> D5 + product populate
 
 
-J) TRY-ON FUTURE REAL ENGINE FLOW (PROPOSED)
----------------------------------------------
-Target:
-Replace mock preview generation with real AI/vision inference.
+J) REAL TRY-ON ENGINE FLOW (IMPLEMENTED - GEMINI)
+-------------------------------------------------
+Engine Used:
+:contentReference[oaicite:0]{index=0} (NanoBanana Flash Image model)
 
-Proposed steps:
-1. Receive user image + garment image.
-2. Preprocess (resize, normalize, segmentation/pose/mask if needed).
-3. Run VTON model inference (local GPU or hosted endpoint).
-4. Store generated result URL.
-5. Return real synthesized try-on output.
+Steps:
+1. Receive user image + garment image + prompt.
+2. Preprocess images (resize, normalize).
+3. Construct optimized prompt for try-on generation.
+4. Send request to Gemini multimodal API.
+5. AI performs image synthesis (virtual try-on).
+6. Receive generated image output.
+7. Post-process and compress image.
+8. Store result in local storage and MongoDB.
+9. Return final preview to frontend.
 
-Potential engines:
-- Open-source VTON model (self-hosted)
-- Hosted GPU endpoint (paid/free-tier depending on provider)
+API Flow:
+Frontend -> Express Backend -> Gemini API -> Response -> Storage -> UI
 
 
 K) API WORKFLOW MAP (SHORT)
@@ -237,7 +242,7 @@ User -> Products UI -> Cart API -> Cart DB + Product DB -> Updated cart -> UI
 User -> Order API -> Validate Cart/Stock -> Create Order -> Decrement Stock -> Clear Cart -> Response
 
 4) Try-On Sequence:
-User -> Upload API -> File Storage -> Preview API -> Mock Engine -> Save API -> TryOnResults DB -> History UI
+User -> Upload API -> File Storage -> Preview API -> Gemini API -> Save API -> TryOnResults DB -> History UI
 
 
 M) RESPONSIBILITY MATRIX (WHO DOES WHAT)
@@ -263,16 +268,18 @@ File Storage:
 
 N) CURRENT LIMITATIONS (REPORT READY)
 -------------------------------------
-1. Try-On output is mock, not true garment transfer.
-2. Payment gateway not integrated yet.
-3. Enterprise observability and full test automation can be expanded.
+1. AI try-on quality depends on prompt engineering and image quality.
+2. Gemini API usage may involve cost and rate limits.
+3. Payment gateway not integrated yet.
+4. Enterprise observability and full test automation can be expanded.
 
 
 O) RECOMMENDED NEXT IMPLEMENTATION ORDER
 -----------------------------------------
 1. Payment integration and checkout hardening.
-2. Real virtual try-on model integration.
-3. Automated tests + security hardening + deployment pipeline.
+2. Optimize prompt engineering for better try-on accuracy.
+3. Add caching/CDN for generated images.
+4. Automated tests + security hardening + deployment pipeline.
 
 
 END OF DOCUMENT

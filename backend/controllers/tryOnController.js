@@ -1,6 +1,8 @@
 const Product = require("../models/productModel");
 const TryOnResult = require("../models/tryOnResultModel");
 
+const FIXED_PREVIEW_IMAGE_URL = "/img/try-on.jpg";
+
 // @desc    Upload user image for try-on
 // @route   POST /api/tryon/upload-image
 // @access  Private (User)
@@ -70,7 +72,7 @@ const generateTryOnPreview = async (req, res) => {
     const previewPayload = {
       userImageUrl,
       productImageUrl: product.imageUrl,
-      previewImageUrl: userImageUrl,
+      previewImageUrl: FIXED_PREVIEW_IMAGE_URL,
       metadata: {
         position: {
           top: 18,
@@ -130,7 +132,7 @@ const saveTryOnResult = async (req, res) => {
       product: productId,
       userImageUrl,
       productImageUrl,
-      previewImageUrl,
+      previewImageUrl: FIXED_PREVIEW_IMAGE_URL,
       metadata,
       confidence,
       engine,

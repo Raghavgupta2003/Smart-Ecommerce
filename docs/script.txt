@@ -1,0 +1,36 @@
+2-MINUTE PROJECT LIVE DEMO SCRIPT
+
+0:00 - 0:10 | Intro
+Hi everyone, this is my Smart E-Commerce MERN project demo.
+On the left, I will show the User side, and on the right, the Admin side.
+
+0:10 - 0:25 | User Auth + Product Discovery
+User can register and login with JWT-based authentication.
+After login, user lands on Products where we have search, category filters, sorting, price range, and pagination.
+
+0:25 - 0:40 | Smart Grocery Logic
+For grocery products, the system automatically applies expiry-based discounts.
+You can see discounted price, original price, and expiry badges like near-expiry alerts.
+This helps reduce wastage and improves inventory turnover.
+
+0:40 - 0:55 | Cart + Checkout Flow
+Now I will add products to cart.
+In cart, user can update quantity, remove items, or clear cart.
+Then with one click, user places the order and gets it in order history with full details.
+
+0:55 - 1:10 | User Orders + Image UX
+User can open Orders and track placed orders.
+Product images support full-view popup for better preview experience.
+
+1:10 - 1:35 | Try-On Feature (User Side)
+Now the Fashion Try-On module:
+User uploads image, selects a fashion product, clicks Generate Preview, and saves result to history.
+This module currently works as an MVP pipeline with upload, preview, save, and history flow integrated end-to-end.
+
+1:35 - 1:55 | Admin Side
+On Admin panel, we have full management:
+users list and updates, products management, orders monitoring, and order status updates.
+Admin also gets grocery expiry alerts dashboard to identify urgent inventory actions.
+
+1:55 - 2:00 | Closing
+So this project delivers complete user and admin e-commerce workflows, smart grocery automation, and try-on MVP integration in one full-stack platform. Thank you.
